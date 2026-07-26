@@ -1,0 +1,58 @@
+- name: Gerando senha de maneira randômica
+  set_fact:
+    pwd_alias: "{{ lookup('password', 'length=8 chars=ascii_letters,digits') }}"
+  no_log: true
+
+- name: Resetando a senha do user "{{resetuser}}" domínio example.local
+  community.windows.win_domain_user:
+    name: "{{resetuser}}"
+    password: "{{pwd_alias}}"
+    update_password: always
+    password_expired: yes
+    account_locked: no
+  delegate_to: dc1.example.local
+  vars:
+    ansible_connection: winrm
+    ansible_winrm_user: "{{usero}}"
+    ansible_winrm_password: "{{passo}}"
+    ansible_winrm_port: 5986
+    ansible_winrm_read_timeout_sec: 120
+    ansible_winrm_operation_timeout_sec: 60
+    ansible_winrm_server_cert_validation: ignore
+  when: dominio == "example.local" and resetuser is not match("svc*")
+
+- name: Resetando a senha do user "{{resetuser}}" domínio secondary.dom
+  community.windows.win_domain_user:
+    name: "{{resetuser}}"
+    password: "{{pwd_alias}}"
+    update_password: always
+    password_expired: yes
+    account_locked: no
+  delegate_to: dc2.secondary.dom
+  vars:
+    ansible_connection: winrm
+    ansible_winrm_user: "{{userp}}"
+    ansible_winrm_password: "{{passp}}"
+    ansible_winrm_port: 5986
+    ansible_winrm_read_timeout_sec: 120
+    ansible_winrm_operation_timeout_sec: 60
+    ansible_winrm_server_cert_validation: ignore
+  when: dominio == "secondary.dom" and resetuser is not match("svc*")
+
+- name: Enviando a senha do user {{resetuser}} para {{resetuser}}@example.com.br domínio "{{dominio}}"   
+  mail:
+    host: relay-prd.example.local
+    port: 587
+    from: "{{tower_user_name}}@example.com.br"
+    to: "{{resetuser}}@example.com.br"
+    subject: Reset de senha domínio "{{dominio}}"
+    body: |
+      'Sua senha do domínio "{{dominio}}" foi resetada pelo analista {{tower_user_name}}
+       
+       Caso você não tenha feito essa solicitação comunique imediatamente seu gestor e SI,
+       
+       Sua nova senha é {{ pwd_alias }} altere no primeiro logon.'
+  delegate_to: localhost
+  vars:
+    ansible_connection: local
+  no_log: true

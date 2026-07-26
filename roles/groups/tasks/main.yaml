@@ -1,0 +1,37 @@
+- name: Adicionando o user "{{resetuser}}" ao grupo "{{grp}}" domínio example.local
+  win_domain_group_membership:
+    name: "{{item}}"
+    members: "{{resetuser}}"
+    state: present
+  with_items:
+    - ['{{grp}}', 'Domain Users']
+  delegate_to: dc1.example.local
+  vars:
+    ansible_connection: winrm
+    ansible_winrm_user: "{{usero}}"
+    ansible_winrm_password: "{{passo}}"
+    ansible_winrm_port: 5986
+    ansible_winrm_read_timeout_sec: 120
+    ansible_winrm_operation_timeout_sec: 60
+    ansible_winrm_server_cert_validation: ignore
+  when: dominio == "example.local"
+  ignore_errors: yes
+
+- name: Adicionando o user "{{resetuser}}" ao grupo "{{grp}}" domínio secondary.dom
+  win_domain_group_membership:
+    name: "{{item}}"
+    members: "{{resetuser}}"
+    state: present
+  with_items:
+    - ['{{grp}}', 'Domain Users']
+  delegate_to: dc2.secondary.dom
+  vars:
+    ansible_connection: winrm
+    ansible_winrm_user: "{{userp}}"
+    ansible_winrm_password: "{{passp}}"
+    ansible_winrm_port: 5986
+    ansible_winrm_read_timeout_sec: 120
+    ansible_winrm_operation_timeout_sec: 60
+    ansible_winrm_server_cert_validation: ignore
+  when: dominio == "secondary.dom"
+  ignore_errors: yes

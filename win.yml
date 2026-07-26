@@ -1,0 +1,18 @@
+---
+- hosts: localhost
+  gather_facts: no
+  
+  tasks:
+
+  # - name: Reset de senha conta de serviço domínio {{dominio}}
+  #   include_role:
+  #     name: resetsvc
+  #   when: tipo == 'servico'
+
+  - name: Reset de senha conta de usuário domínio {{dominio}}
+    include_role:
+      name: resetuser
+
+  - name: Adicionando o {{resetuser}} ao grupo {{grp}}
+    include_role:
+      name: groups
